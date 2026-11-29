@@ -13,10 +13,11 @@ import {
   syncPendingLeads 
 } from './lib/storage';
 import { fetchLeadsFromSupabase, syncLeadToSupabase, supabase, isSupabaseConfigured } from './lib/supabase';
-import { processFormImage } from './lib/ocrEngine';
+import { processFormImage, processNoteImages } from './lib/ocrEngine';
 import { learnPersonalOcrCorrections } from './lib/personalizedOcr';
 import { AuthScreen } from './components/AuthScreen';
-import { Header } from './components/Header';
+import { Header, type ScannerMode } from './components/Header';
+import { NoteScanner } from './components/NoteScanner';
 import { LeadsTable } from './components/LeadsTable';
 import { ReviewModal } from './components/ReviewModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -36,6 +37,7 @@ export function App() {
   const [campaignId, setCampaignId] = useState<string>(getSavedCampaignId);
   const [eventEmail, setEventEmail] = useState<string>(getSavedEventEmail);
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [scannerMode, setScannerMode] = useState<ScannerMode>('leads');
   const [verifiedCampaignId, setVerifiedCampaignId] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -230,6 +232,24 @@ export function App() {
       console.error('Sign-out failed:', error);
       alert(`Could not sign out: ${error.message}`);
     }
+  };
+
+  const handleScanNotePages = async (
+    images: string[],
+    onProgress: (completed: number, total: number) => void
+  ) => {
+    const lead = await processNoteImages(images, campaignId, repName, session?.user.id || '', onProgress);
+    await saveLocalLead(lead);
+    const result = await syncLeadToSupabase(lead);
+    if (result.success) {
+      lead.synced_to_cloud = true;
+      await saveLocalLead(lead);
+    } else {
+      console.error('Note lead saved locally but could not be shared:', result.error);
+      alert(`This note is saved on this device but could not be shared. Confirm the lead to retry.\n\n${result.error || 'Unknown sync error'}`);
+    }
+    setLeads((current) => [lead, ...current.filter((item) => item.id !== lead.id)]);
+    setActiveReviewLead(lead);
   };
 
   const handleCreateManualLead = () => {
@@ -456,6 +476,8 @@ export function App() {
     <div className="min-h-screen max-w-full overflow-x-hidden bg-slate-50 flex flex-col font-sans text-slate-900 pb-12">
       {/* Global Header */}
       <Header
+        scannerMode={scannerMode}
+        onScannerModeChange={setScannerMode}
         campaignId={campaignId}
         userEmail={session.user.email || 'Signed-in user'}
         isOnline={isOnline}
@@ -466,22 +488,34 @@ export function App() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-4 sm:py-6">
-        <LeadsTable
-          leads={leads}
-          activeCampaignId={campaignId}
-          repName={repName}
-          eventEmail={eventEmail}
-          onRequireRepName={() => {
-            setGuideRepresentativeName(true);
-            setIsSettingsOpen(true);
-          }}
-          onDirectImageCaptured={handleDirectImageCaptured}
-          onCreateManualLead={handleCreateManualLead}
-          onCloseEvent={handleCloseEvent}
-          onSelectLead={(lead) => {
-            setActiveReviewLead(lead);
-          }}
-        />
+        <div hidden={scannerMode !== 'notes'}>
+          <NoteScanner
+            repName={repName}
+            onRequireRepName={() => {
+              setGuideRepresentativeName(true);
+              setIsSettingsOpen(true);
+            }}
+            onScan={handleScanNotePages}
+          />
+        </div>
+        {scannerMode === 'leads' && (
+          <LeadsTable
+            leads={leads}
+            activeCampaignId={campaignId}
+            repName={repName}
+            eventEmail={eventEmail}
+            onRequireRepName={() => {
+              setGuideRepresentativeName(true);
+              setIsSettingsOpen(true);
+            }}
+            onDirectImageCaptured={handleDirectImageCaptured}
+            onCreateManualLead={handleCreateManualLead}
+            onCloseEvent={handleCloseEvent}
+            onSelectLead={(lead) => {
+              setActiveReviewLead(lead);
+            }}
+          />
+        )}
       </main>
 
       {/* Review & Edit Modal */}

@@ -364,7 +364,7 @@ async function extractWithClaude(
 
 const OCR_FUNCTION_NAME = import.meta.env.VITE_OCR_FUNCTION_NAME || 'scan-form';
 
-async function extractWithAzure(base64Image: string): Promise<OcrAttemptResult> {
+async function extractWithAzure(base64Image: string, mode: 'form' | 'notes' = 'form'): Promise<OcrAttemptResult> {
   const retryDelays = [500, 1000, 2000];
   let lastError = 'Azure request failed.';
 
@@ -382,7 +382,7 @@ async function extractWithAzure(base64Image: string): Promise<OcrAttemptResult> 
           apikey: supabaseAnonKey,
           authorization: `Bearer ${accessToken}`
         },
-        body: JSON.stringify({ image: base64Image }),
+        body: JSON.stringify({ image: base64Image, mode }),
         signal: AbortSignal.timeout(55000)
       });
 
@@ -573,5 +573,56 @@ export async function processFormImage(
     synced_to_cloud: false,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
+  };
+}
+
+export async function processNoteImages(
+  images: string[],
+  campaignId: string,
+  collectedBy: string,
+  userId: string,
+  onProgress: (completed: number, total: number) => void
+): Promise<Lead> {
+  if (images.length === 0) throw new Error('Add at least one page to scan.');
+  const pages: string[] = [];
+  const confidenceFlags: ConfidenceFlag[] = [];
+  for (let index = 0; index < images.length; index += 1) {
+    const image = await resizeImageForMobile(images[index], 1536);
+    const result = await extractWithAzure(image, 'notes');
+    if (!result.data) {
+      throw new Error(`Page ${index + 1} could not be transcribed: ${result.error || 'No result returned.'}`);
+    }
+    if (!result.data.notes.trim()) {
+      throw new Error(`No handwriting was recognized on page ${index + 1}. Replace or remove that page and try again.`);
+    }
+    pages.push(result.data.notes.trim());
+    confidenceFlags.push(...result.data.confidence_flags.map((flag) => ({
+      ...flag, field: 'notes'
+    })));
+    onProgress(index + 1, images.length);
+  }
+  const rawNotes = pages.join('\n\n');
+  const corrected = await applyPersonalOcrCorrections(userId, {
+    first_name: '', last_name: '', email: '', institute: '', department: '', notes: rawNotes
+  });
+  const now = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    campaign_id: campaignId,
+    collected_by: collectedBy,
+    first_name: '',
+    last_name: '',
+    email: '',
+    institute: '',
+    department: '',
+    notes: corrected.notes,
+    newsletter_opt_in: false,
+    email_warning: false,
+    confidence_flags: confidenceFlags,
+    ocr_suggestions: { notes: rawNotes },
+    status: 'draft',
+    synced_to_cloud: false,
+    created_at: now,
+    updated_at: now
   };
 }
