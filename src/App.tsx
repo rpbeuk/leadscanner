@@ -238,18 +238,7 @@ export function App() {
     images: string[],
     onProgress: (completed: number, total: number) => void
   ) => {
-    const lead = await processNoteImages(images, campaignId, repName, session?.user.id || '', onProgress);
-    await saveLocalLead(lead);
-    const result = await syncLeadToSupabase(lead);
-    if (result.success) {
-      lead.synced_to_cloud = true;
-      await saveLocalLead(lead);
-    } else {
-      console.error('Note lead saved locally but could not be shared:', result.error);
-      alert(`This note is saved on this device but could not be shared. Confirm the lead to retry.\n\n${result.error || 'Unknown sync error'}`);
-    }
-    setLeads((current) => [lead, ...current.filter((item) => item.id !== lead.id)]);
-    setActiveReviewLead(lead);
+    return processNoteImages(images, session?.user.id || '', onProgress);
   };
 
   const handleCreateManualLead = () => {
@@ -490,6 +479,7 @@ export function App() {
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-4 sm:py-6">
         <div hidden={scannerMode !== 'notes'}>
           <NoteScanner
+            recipientEmail={session.user.email || ''}
             repName={repName}
             onRequireRepName={() => {
               setGuideRepresentativeName(true);

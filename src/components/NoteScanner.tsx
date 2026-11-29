@@ -1,22 +1,26 @@
 import { useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Camera, Loader2, ScanText, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Copy, Loader2, Mail, Trash2, Upload } from 'lucide-react';
 import { isActualRepName } from '../lib/storage';
 import { resizeImageForMobile } from '../lib/imageUtils';
+import { getNoteEmailUrl } from '../lib/noteEmail';
 
 interface NoteScannerProps {
   repName: string;
+  recipientEmail: string;
   onRequireRepName: () => void;
-  onScan: (images: string[], onProgress: (completed: number, total: number) => void) => Promise<void>;
+  onScan: (images: string[], onProgress: (completed: number, total: number) => void) => Promise<string>;
 }
 
 type NotePage = { id: string; image: string };
 
-export function NoteScanner({ repName, onRequireRepName, onScan }: NoteScannerProps) {
+export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan }: NoteScannerProps) {
   const [pages, setPages] = useState<NotePage[]>([]);
   const [isReading, setIsReading] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [completedPages, setCompletedPages] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [transcription, setTranscription] = useState<string | null>(null);
+  const [copyStatus, setCopyStatus] = useState('');
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const busy = isReading || isScanning;
@@ -46,6 +50,8 @@ export function NoteScanner({ repName, onRequireRepName, onScan }: NoteScannerPr
         added.push({ id: crypto.randomUUID(), image: await resizeImageForMobile(raw, 1536) });
       }
       setPages((current) => [...current, ...added]);
+      setTranscription(null);
+      setCopyStatus('');
     } catch (err) {
       console.error('Unable to add note pages:', err);
       setError(err instanceof Error ? err.message : String(err));
@@ -55,6 +61,8 @@ export function NoteScanner({ repName, onRequireRepName, onScan }: NoteScannerPr
   };
 
   const movePage = (index: number, direction: number) => {
+    setTranscription(null);
+    setCopyStatus('');
     setPages((current) => {
       const updated = [...current];
       const next = index + direction;
@@ -72,8 +80,10 @@ export function NoteScanner({ repName, onRequireRepName, onScan }: NoteScannerPr
     setCompletedPages(0);
     setError(null);
     try {
-      await onScan(pages.map((page) => page.image), (completed) => setCompletedPages(completed));
-      setPages([]);
+      getNoteEmailUrl(recipientEmail, 'Checking recipient');
+      const text = transcription ?? await onScan(pages.map((page) => page.image), (completed) => setCompletedPages(completed));
+      setTranscription(text);
+      window.location.href = getNoteEmailUrl(recipientEmail, text);
     } catch (err) {
       console.error('Note scanning failed:', err);
       setError(err instanceof Error ? err.message : String(err));
@@ -82,12 +92,26 @@ export function NoteScanner({ repName, onRequireRepName, onScan }: NoteScannerPr
     }
   };
 
+  const copyText = async () => {
+    if (transcription === null) return;
+    try {
+      await navigator.clipboard.writeText(transcription);
+      setCopyStatus('Text copied.');
+    } catch (err) {
+      console.error('Could not copy scanned notes:', err);
+      setError('Could not copy the text. Select and copy it from the text box below.');
+    }
+  };
+
   return (
     <section aria-labelledby="note-scanner-title" className="space-y-4">
       <div>
         <h1 id="note-scanner-title" className="text-xl font-bold">Note Scanner</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Add one or more handwritten pages in reading order. They become one lead with a single combined note.
+          Add one or more handwritten pages in reading order, then email their combined text to yourself.
+        </p>
+        <p className="mt-2 break-all text-sm text-slate-600">
+          Default recipient (login email): <strong>{recipientEmail || 'Unavailable - sign in again'}</strong>
         </p>
       </div>
       <input
@@ -135,22 +159,46 @@ export function NoteScanner({ repName, onRequireRepName, onScan }: NoteScannerPr
               aria-label={`Move page ${index + 1} down`} className="rounded-lg p-2 hover:bg-slate-100 disabled:opacity-30">
               <ArrowDown className="h-4 w-4" />
             </button>
-            <button type="button" disabled={busy} onClick={() => setPages((current) => current.filter((item) => item.id !== page.id))}
+            <button type="button" disabled={busy} onClick={() => {
+              setPages((current) => current.filter((item) => item.id !== page.id));
+              setTranscription(null);
+              setCopyStatus('');
+            }}
               aria-label={`Remove page ${index + 1}`} className="rounded-lg p-2 text-red-700 hover:bg-red-50 disabled:opacity-30">
               <Trash2 className="h-4 w-4" />
             </button>
           </li>
         ))}
       </ol>
-      <button type="button" disabled={busy || pages.length === 0} onClick={() => void scanPages()}
+      <button type="button" disabled={busy || pages.length === 0 || !recipientEmail} onClick={() => void scanPages()}
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#002B49] px-4 py-3 font-semibold text-white disabled:opacity-50">
-        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <ScanText className="h-5 w-5" />}
-        {isReading ? 'Adding pages...' : isScanning ? `Transcribing ${completedPages} of ${pages.length} pages...` : 'Create one lead from these pages'}
+        {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mail className="h-5 w-5" />}
+        {isReading ? 'Adding pages...' : isScanning ? `Transcribing ${completedPages} of ${pages.length} pages...` : transcription !== null ? 'Open email draft' : 'Scan pages & email text'}
       </button>
+      {transcription !== null && (
+        <div className="space-y-2">
+          <label htmlFor="note-transcription" className="block text-sm font-semibold">Combined text</label>
+          <textarea id="note-transcription" value={transcription} rows={12}
+            onChange={(event) => {
+              setTranscription(event.target.value);
+              setCopyStatus('');
+            }}
+            className="w-full rounded-xl border border-slate-300 p-3 text-sm"
+          />
+          <button type="button" onClick={() => void copyText()}
+            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold">
+            <Copy className="h-4 w-4" /> Copy text
+          </button>
+          <p role="status" className="text-xs text-slate-600">{copyStatus}</p>
+          <p className="text-xs text-slate-500">
+            Your email app opens a draft; press Send there. If it does not open, or a long note is cut short by your email app, copy the full text above into an email. Nothing is sent automatically or saved as a lead.
+          </p>
+        </div>
+      )}
       <p aria-live="polite" className="text-xs text-slate-500">
         {isScanning
           ? `${completedPages} of ${pages.length} pages transcribed.`
-          : 'Review the combined Notes and enter contact details afterward. Shared and personal vocabulary corrections are applied automatically.'}
+          : 'Shared and personal vocabulary corrections are applied automatically. Keep this page open until you have saved or sent the text.'}
       </p>
     </section>
   );
