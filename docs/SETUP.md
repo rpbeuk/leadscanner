@@ -63,7 +63,7 @@ De view deelt alleen woordparen, geen gebruikers-ID's of volledige leads. Hoofdl
 
 ## Note Scanner
 Klik op het logo of de scannernaam om te wisselen tussen Lead Scanner en Note Scanner.
-Voeg in Note Scanner foto's van een of meer handgeschreven pagina's toe. Zet ze met de pijlen in leesvolgorde en kies **Scan pages & email text**.
+Voeg in Note Scanner foto's van een of meer handgeschreven pagina's toe. Zet ze met de pijlen in leesvolgorde en kies **Process photos & Email**.
 Alle pagina's worden samengevoegd tot een tekst met dezelfde persoonlijke/gedeelde woordcorrecties. De app opent een e-mailconcept met de volledige tekst, gericht aan het e-mailadres van de ingelogde medewerker. De medewerker verstuurt dit zelf in de e-mailapp. Er wordt geen lead aangemaakt of naar Supabase gesynchroniseerd.
 De foto's en bewerkbare transcriptie blijven behouden bij wisselen tussen scanners of bij een scanfout, maar niet na het herladen van de pagina. **Open email draft** heropent het concept zonder opnieuw te scannen. Als de e-mailapp niet opent of lange teksten afkapt, gebruik **Copy text** om de volledige tekst zelf in een e-mail te plakken.
 Voor deze functie moeten zowel de app als `supabase/functions/scan-form/index.ts` worden gedeployd. De nieuwe `mode: "notes"` gebruikt een aparte transcriptieprompt; bestaande formulieraanvragen blijven ondersteund.

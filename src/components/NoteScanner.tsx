@@ -147,7 +147,7 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
           className="flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
           <Camera className="h-5 w-5" /> Take photo
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-1 items-center gap-2">
         <button type="button" disabled={busy} onClick={() => openInput(uploadRef.current)}
           className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold disabled:opacity-50">
           <Upload className="h-5 w-5" /> Add photos
@@ -158,7 +158,7 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
           disabled={busy || (pages.length === 0 && transcription === null)}
           title="Delete all note pages and text"
           aria-label="Delete all note pages and text"
-          className="relative h-11 w-11 shrink-0 rounded-xl border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-30"
+          className="relative ml-auto h-11 w-11 shrink-0 rounded-xl border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-30"
         >
           <Trash2 aria-hidden="true" className="absolute left-2 top-2 h-5 w-5 text-red-400" />
           <Trash2 aria-hidden="true" className="absolute bottom-2 right-2 h-5 w-5" />
@@ -198,7 +198,7 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
       <button type="button" disabled={busy || pages.length === 0 || !recipientEmail} onClick={() => void scanPages()}
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#002B49] px-4 py-3 font-semibold text-white disabled:opacity-50">
         {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mail className="h-5 w-5" />}
-        {isReading ? 'Adding pages...' : isScanning ? `Transcribing ${completedPages} of ${pages.length} pages...` : transcription !== null ? 'Open email draft' : 'Scan pages & email text'}
+        {isReading ? 'Adding pages...' : isScanning ? `Transcribing ${completedPages} of ${pages.length} pages...` : transcription !== null ? 'Open email draft' : 'Process photos & Email'}
       </button>
       {transcription !== null && (
         <div className="space-y-2">
@@ -220,11 +220,11 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
           </p>
         </div>
       )}
-      <p aria-live="polite" className="text-xs text-slate-500">
-        {isScanning
-          ? `${completedPages} of ${pages.length} pages transcribed.`
-          : 'Shared and personal vocabulary corrections are applied automatically. Keep this page open until you have saved or sent the text.'}
-      </p>
+      {isScanning && (
+        <p aria-live="polite" className="text-xs text-slate-500">
+          {completedPages} of {pages.length} pages transcribed.
+        </p>
+      )}
     </section>
   );
 }
