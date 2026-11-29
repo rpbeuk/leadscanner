@@ -43,6 +43,7 @@ export function App() {
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const processingLeads = useRef(new Map<string, Lead>());
   const nextProcessingNumber = useRef(1);
+  const lastCaptureTime = useRef(0);
   const activeOcrJobs = useRef(0);
   const queuedOcrJobs = useRef<Array<() => void>>([]);
   const isRefreshingLeads = useRef(false);
@@ -265,7 +266,8 @@ export function App() {
 
   // Direct camera / gallery captured from table
   const handleDirectImageCaptured = async (dataUrl: string) => {
-    const now = new Date().toISOString();
+    lastCaptureTime.current = Math.max(Date.now(), lastCaptureTime.current + 1);
+    const now = new Date(lastCaptureTime.current).toISOString();
     if (processingLeads.current.size === 0) {
       nextProcessingNumber.current = 1;
     }
@@ -315,6 +317,7 @@ export function App() {
         ...processedLead,
         id: placeholder.id,
         processing: false,
+        processing_number: placeholder.processing_number,
         created_at: placeholder.created_at
       };
       const cloudResult = await syncLeadToSupabase(lead);

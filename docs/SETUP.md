@@ -61,6 +61,9 @@ Correcties in instelling, afdeling en onderzoeksnotities worden gedeeld met alle
 Iedere medewerker telt per woordpaar eenmaal mee. Bij evenveel stemmen voor verschillende correcties wordt geen gedeelde correctie toegepast; een persoonlijke correctie heeft altijd voorrang. De toepassing gebeurt na de beeldherkenning, zonder het Azure-model opnieuw te trainen.
 De view deelt alleen woordparen, geen gebruikers-ID's of volledige leads. Hoofdletters en accenten blijven behouden. Verwijderen of aanpassen van de persoonlijke broncorrectie werkt direct door in de gedeelde woordenschat.
 
+## Lead Scanner
+Leads staan van boven naar beneden in opnamevolgorde, met de oudste lead bovenaan. **Queued lead #** en **Analyzing lead #** staan onder de bestaande leads. Na analyse komt elke lead op zijn plaats in de opnamevolgorde, ook als analyses in een andere volgorde klaar zijn. De opnametijd wordt bewaard bij synchronisatie.
+
 ## Note Scanner
 Klik op het logo of de scannernaam om te wisselen tussen Lead Scanner en Note Scanner.
 Voeg in Note Scanner foto's van een of meer handgeschreven pagina's toe. Zet ze met de pijlen in leesvolgorde en kies **Process photos & Email**.
