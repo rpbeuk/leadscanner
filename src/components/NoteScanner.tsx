@@ -25,6 +25,16 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
   const uploadRef = useRef<HTMLInputElement>(null);
   const busy = isReading || isScanning;
 
+  const clearNotes = () => {
+    setPages([]);
+    setTranscription(null);
+    setCompletedPages(0);
+    setError(null);
+    setCopyStatus('');
+    if (cameraRef.current) cameraRef.current.value = '';
+    if (uploadRef.current) uploadRef.current.value = '';
+  };
+
   const openInput = (input: HTMLInputElement | null) => {
     if (!isActualRepName(repName)) {
       onRequireRepName();
@@ -106,7 +116,20 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
   return (
     <section aria-labelledby="note-scanner-title" className="space-y-4">
       <div>
-        <h1 id="note-scanner-title" className="text-xl font-bold">Note Scanner</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 id="note-scanner-title" className="text-xl font-bold">Note Scanner</h1>
+          <button
+            type="button"
+            onClick={clearNotes}
+            disabled={busy || (pages.length === 0 && transcription === null)}
+            title="Delete all note pages and text"
+            aria-label="Delete all note pages and text"
+            className="relative h-11 w-11 shrink-0 rounded-xl border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-30"
+          >
+            <Trash2 aria-hidden="true" className="absolute left-2 top-2 h-5 w-5 text-red-400" />
+            <Trash2 aria-hidden="true" className="absolute bottom-2 right-2 h-5 w-5" />
+          </button>
+        </div>
         <p className="mt-1 text-sm text-slate-600">
           Add one or more handwritten pages in reading order, then email their combined text to yourself.
         </p>
