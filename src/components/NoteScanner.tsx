@@ -220,7 +220,7 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
         </button>
         <div className="flex flex-1 items-center gap-2">
         <button type="button" disabled={busy} onClick={() => openInput(uploadRef.current)}
-          className="flex h-11 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold disabled:opacity-50">
+          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold disabled:opacity-50">
           <Upload className="h-5 w-5" /> Image
         </button>
         <button type="button" onClick={toggleDictation} disabled={isReading || isScanning}
@@ -236,7 +236,7 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
           disabled={busy || (pages.length === 0 && !combinedText)}
           title="Delete all note pages and text"
           aria-label="Delete all note pages and text"
-          className="relative ml-auto h-11 w-11 shrink-0 rounded-xl border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-30"
+          className="relative h-11 w-11 shrink-0 rounded-xl border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-30"
         >
           <Trash2 aria-hidden="true" className="absolute left-2 top-2 h-5 w-5 text-red-400" />
           <Trash2 aria-hidden="true" className="absolute bottom-2 right-2 h-5 w-5" />
@@ -286,7 +286,7 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
       <button type="button" disabled={busy || (pages.length === 0 && !combinedText) || !recipientEmail} onClick={() => void scanPages()}
         className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#002B49] px-3 text-sm font-semibold text-white disabled:opacity-50">
         {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mail className="h-5 w-5" />}
-        {isReading ? 'Adding pages...' : isScanning ? `Transcribing ${completedPages} of ${pages.length} pages...` : transcription !== null ? 'Send via email' : 'Process photos & Email'}
+        {isReading ? 'Adding pages...' : isScanning ? `Transcribing ${completedPages} of ${pages.length} pages...` : transcription !== null ? 'Send via email' : 'Email all content'}
       </button>
       {(transcription !== null || dictatedText || error) && (
         <div className="space-y-2">
