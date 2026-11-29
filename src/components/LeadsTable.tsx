@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { openMarketingMailClient, exportLeadsToExcel } from '../lib/excelExport';
 import { isActualRepName } from '../lib/storage';
+import { compareLeadsInScanOrder } from '../lib/leadOrdering';
 
 interface LeadsTableProps {
   leads: Lead[];
@@ -199,7 +200,7 @@ export const LeadsTable: React.FC<LeadsTableProps> = ({
   };
 
   // Filter leads for this campaign and search term
-  const campaignLeads = leads.filter(l => l.campaign_id === activeCampaignId);
+  const campaignLeads = leads.filter(l => l.campaign_id === activeCampaignId).sort(compareLeadsInScanOrder);
   const exportableLeads = campaignLeads.filter((lead) => !lead.processing);
   const hasProcessingLeads = campaignLeads.some((lead) => lead.processing);
   const filteredLeads = campaignLeads.filter((lead) => {
@@ -354,7 +355,7 @@ export const LeadsTable: React.FC<LeadsTableProps> = ({
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-slate-900 text-sm group-hover:text-blue-900 truncate">
                     {lead.processing
-                      ? `${lead.processing_status === 'queued' ? 'Queued form' : 'Analyzing form'} ${lead.processing_number}`
+                      ? `${lead.processing_status === 'queued' ? 'Queued lead' : 'Analyzing lead'} #${lead.processing_number}`
                       : lead.first_name || lead.last_name
                         ? `${lead.first_name} ${lead.last_name}`
                         : 'Unnamed form'}

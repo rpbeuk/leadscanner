@@ -88,6 +88,7 @@ export async function syncLeadToSupabase(lead: Lead): Promise<{ success: boolean
     ocr_suggestions: lead.ocr_suggestions || null,
     image_url: lead.image_url || null,
     status: lead.status,
+    created_at: lead.created_at,
     updated_at: lead.updated_at || new Date().toISOString()
   };
 
