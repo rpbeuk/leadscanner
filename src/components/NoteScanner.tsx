@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Camera, Copy, Loader2, Mail, Mic, Square, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Loader2, Mail, Mic, Square, Trash2, Upload } from 'lucide-react';
 import { isActualRepName } from '../lib/storage';
 import { resizeImageForMobile } from '../lib/imageUtils';
 import { getNoteEmailUrl } from '../lib/noteEmail';
@@ -24,7 +24,6 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
   const [completedPages, setCompletedPages] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [transcription, setTranscription] = useState<string | null>(null);
-  const [copyStatus, setCopyStatus] = useState('');
   const [dictatedText, setDictatedText] = useState('');
   const [interimText, setInterimText] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -76,7 +75,6 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
       }
       if (final.length) {
         setDictatedText((current) => appendNoteText(current, final.join(' ')));
-        setCopyStatus('');
       }
       setInterimText(interim.join(' '));
     };
@@ -110,7 +108,6 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
     setInterimText('');
     setCompletedPages(0);
     setError(null);
-    setCopyStatus('');
     if (cameraRef.current) cameraRef.current.value = '';
     if (uploadRef.current) uploadRef.current.value = '';
   };
@@ -141,7 +138,6 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
       }
       setPages((current) => [...current, ...added]);
       setTranscription(null);
-      setCopyStatus('');
     } catch (err) {
       console.error('Unable to add note pages:', err);
       setError(err instanceof Error ? err.message : String(err));
@@ -152,7 +148,6 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
 
   const movePage = (index: number, direction: number) => {
     setTranscription(null);
-    setCopyStatus('');
     setPages((current) => {
       const updated = [...current];
       const next = index + direction;
@@ -189,17 +184,6 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
     }
   };
 
-  const copyText = async () => {
-    if (!combinedText) return;
-    try {
-      await navigator.clipboard.writeText(combinedText);
-      setCopyStatus('Text copied.');
-    } catch (err) {
-      console.error('Could not copy scanned notes:', err);
-      setError('Could not copy the text. Select and copy it from the text box below.');
-    }
-  };
-
   return (
     <section aria-labelledby="note-scanner-title" className="space-y-4">
       <div>
@@ -231,13 +215,13 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
       />
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => openInput(cameraRef.current)}
-          className="flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
+          className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-orange-600 px-3 text-sm font-semibold text-white disabled:opacity-50">
           <Camera className="h-5 w-5" /> Take photo
         </button>
         <div className="flex flex-1 items-center gap-2">
         <button type="button" disabled={busy} onClick={() => openInput(uploadRef.current)}
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold disabled:opacity-50">
-          <Upload className="h-5 w-5" /> Add photos
+          className="flex h-11 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold disabled:opacity-50">
+          <Upload className="h-5 w-5" /> Image
         </button>
         <button type="button" onClick={toggleDictation} disabled={isReading || isScanning}
           aria-label={isListening ? 'Stop dictation' : 'Start voice dictation'}
@@ -292,7 +276,6 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
             <button type="button" disabled={busy} onClick={() => {
               setPages((current) => current.filter((item) => item.id !== page.id));
               setTranscription(null);
-              setCopyStatus('');
             }}
               aria-label={`Remove page ${index + 1}`} className="rounded-lg p-2 text-red-700 hover:bg-red-50 disabled:opacity-30">
               <Trash2 className="h-4 w-4" />
@@ -301,9 +284,9 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
         ))}
       </ol>
       <button type="button" disabled={busy || (pages.length === 0 && !combinedText) || !recipientEmail} onClick={() => void scanPages()}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#002B49] px-4 py-3 font-semibold text-white disabled:opacity-50">
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#002B49] px-3 text-sm font-semibold text-white disabled:opacity-50">
         {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mail className="h-5 w-5" />}
-        {isReading ? 'Adding pages...' : isScanning ? `Transcribing ${completedPages} of ${pages.length} pages...` : transcription !== null ? 'Open email draft' : 'Process photos & Email'}
+        {isReading ? 'Adding pages...' : isScanning ? `Transcribing ${completedPages} of ${pages.length} pages...` : transcription !== null ? 'Send via email' : 'Process photos & Email'}
       </button>
       {(transcription !== null || dictatedText || error) && (
         <div className="space-y-2">
@@ -316,21 +299,11 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
               } else {
                 setDictatedText(event.target.value);
               }
-              setCopyStatus('');
             }}
             className="w-full rounded-xl border border-slate-300 p-3 text-sm"
           />
-          <button type="button" onClick={() => void copyText()}
-            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold">
-            <Copy className="h-4 w-4" /> Copy text
-          </button>
-          <p role="status" className="text-xs text-slate-600">{copyStatus}</p>
-          <p className="text-xs text-slate-500">
-            Your email app opens a draft; press Send there. If it does not open, or a long note is cut short by your email app, copy the full text above into an email. Nothing is sent automatically or saved as a lead.
-          </p>
         </div>
       )}
-      <p className="text-xs text-slate-500">Live dictation uses your browser's speech service, which may send audio to its provider. Note Scanner does not save an audio recording.</p>
       {isScanning && (
         <p aria-live="polite" className="text-xs text-slate-500">
           {completedPages} of {pages.length} pages transcribed.
