@@ -67,6 +67,8 @@ Voeg in Note Scanner foto's van een of meer handgeschreven pagina's toe. Zet ze 
 Alle pagina's worden samengevoegd tot een tekst met dezelfde persoonlijke/gedeelde woordcorrecties. De app opent een e-mailconcept met de volledige tekst, gericht aan het e-mailadres van de ingelogde medewerker. De medewerker verstuurt dit zelf in de e-mailapp. Er wordt geen lead aangemaakt of naar Supabase gesynchroniseerd.
 De foto's en bewerkbare transcriptie blijven behouden bij wisselen tussen scanners of bij een scanfout, maar niet na het herladen van de pagina. **Open email draft** heropent het concept zonder opnieuw te scannen. Als de e-mailapp niet opent of lange teksten afkapt, gebruik **Copy text** om de volledige tekst zelf in een e-mail te plakken.
 Voor deze functie moeten zowel de app als `supabase/functions/scan-form/index.ts` worden gedeployd. De nieuwe `mode: "notes"` gebruikt een aparte transcriptieprompt; bestaande formulieraanvragen blijven ondersteund.
+De microfoon tussen **Add photos** en de prullenbakken start live dicteren; druk opnieuw om te stoppen. Kies de gewenste dictatietaal. Gesproken tekst wordt toegevoegd aan de bewerkbare notities en kan ook zonder foto's worden gemaild. De gedeelde en persoonlijke woordcorrecties worden bij het openen van het e-mailconcept toegepast.
+Live dicteren vereist browserondersteuning en microfoontoestemming. De browser kan audio naar zijn spraakdienst sturen; Note Scanner slaat geen audio-opname op. Bij wisselen naar Lead Scanner stopt het dicteren.
 
 ## Problemen oplossen
 | Melding | Oorzaak / oplossing |

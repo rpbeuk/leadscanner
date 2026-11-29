@@ -1,11 +1,15 @@
-import { useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Camera, Copy, Loader2, Mail, Trash2, Upload } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Camera, Copy, Loader2, Mail, Mic, Square, Trash2, Upload } from 'lucide-react';
 import { isActualRepName } from '../lib/storage';
 import { resizeImageForMobile } from '../lib/imageUtils';
 import { getNoteEmailUrl } from '../lib/noteEmail';
+import { applyPersonalOcrCorrections } from '../lib/personalizedOcr';
+import { appendNoteText, createNoteSpeechRecognition, type NoteSpeechRecognition } from '../lib/speechRecognition';
 
 interface NoteScannerProps {
   repName: string;
+  isActive: boolean;
+  userId: string;
   recipientEmail: string;
   onRequireRepName: () => void;
   onScan: (images: string[], onProgress: (completed: number, total: number) => void) => Promise<string>;
@@ -13,7 +17,7 @@ interface NoteScannerProps {
 
 type NotePage = { id: string; image: string };
 
-export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan }: NoteScannerProps) {
+export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequireRepName, onScan }: NoteScannerProps) {
   const [pages, setPages] = useState<NotePage[]>([]);
   const [isReading, setIsReading] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
@@ -21,13 +25,89 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
   const [error, setError] = useState<string | null>(null);
   const [transcription, setTranscription] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState('');
+  const [dictatedText, setDictatedText] = useState('');
+  const [interimText, setInterimText] = useState('');
+  const [isListening, setIsListening] = useState(false);
+  const [dictationLanguage, setDictationLanguage] = useState(() => navigator.language || 'en-GB');
+  const recognitionRef = useRef<NoteSpeechRecognition | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
-  const busy = isReading || isScanning;
+  const busy = isReading || isScanning || isListening;
+  const combinedText = appendNoteText(transcription || '', dictatedText);
+
+  useEffect(() => {
+    if (isActive) return;
+    recognitionRef.current?.stop();
+  }, [isActive]);
+
+  useEffect(() => () => {
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+      recognition.abort();
+    }
+  }, []);
+
+  const toggleDictation = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    if (!isActualRepName(repName)) {
+      onRequireRepName();
+      return;
+    }
+    const recognition = createNoteSpeechRecognition();
+    if (!recognition) {
+      setError('Live dictation is not supported by this browser. Use a supported browser such as Chrome, or your keyboard microphone in the notes text box.');
+      return;
+    }
+    recognition.lang = dictationLanguage;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = (event) => {
+      const final: string[] = [];
+      const interim: string[] = [];
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        (result.isFinal ? final : interim).push(result[0].transcript);
+      }
+      if (final.length) {
+        setDictatedText((current) => appendNoteText(current, final.join(' ')));
+        setCopyStatus('');
+      }
+      setInterimText(interim.join(' '));
+    };
+    recognition.onerror = (event) => {
+      console.error('Note dictation failed:', event.error);
+      setError(event.error === 'not-allowed' || event.error === 'service-not-allowed'
+        ? 'Microphone or speech recognition access was denied. Allow microphone access in your browser and try again.'
+        : `Dictation stopped (${event.error}). Your confirmed text is kept; try again.`);
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+      setInterimText('');
+      recognitionRef.current = null;
+    };
+    recognitionRef.current = recognition;
+    setError(null);
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch (err) {
+      recognitionRef.current = null;
+      console.error('Unable to start dictation:', err);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
 
   const clearNotes = () => {
     setPages([]);
     setTranscription(null);
+    setDictatedText('');
+    setInterimText('');
     setCompletedPages(0);
     setError(null);
     setCopyStatus('');
@@ -91,8 +171,15 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
     setError(null);
     try {
       getNoteEmailUrl(recipientEmail, 'Checking recipient');
-      const text = transcription ?? await onScan(pages.map((page) => page.image), (completed) => setCompletedPages(completed));
-      setTranscription(text);
+      const photoText = transcription ?? (pages.length
+        ? await onScan(pages.map((page) => page.image), (completed) => setCompletedPages(completed))
+        : '');
+      setTranscription(photoText);
+      const corrected = dictatedText ? await applyPersonalOcrCorrections(userId, {
+        first_name: '', last_name: '', email: '', institute: '', department: '', notes: dictatedText
+      }) : null;
+      if (corrected) setDictatedText(corrected.notes);
+      const text = appendNoteText(photoText, corrected?.notes ?? dictatedText);
       window.location.href = getNoteEmailUrl(recipientEmail, text);
     } catch (err) {
       console.error('Note scanning failed:', err);
@@ -103,9 +190,9 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
   };
 
   const copyText = async () => {
-    if (transcription === null) return;
+    if (!combinedText) return;
     try {
-      await navigator.clipboard.writeText(transcription);
+      await navigator.clipboard.writeText(combinedText);
       setCopyStatus('Text copied.');
     } catch (err) {
       console.error('Could not copy scanned notes:', err);
@@ -152,10 +239,17 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
           className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold disabled:opacity-50">
           <Upload className="h-5 w-5" /> Add photos
         </button>
+        <button type="button" onClick={toggleDictation} disabled={isReading || isScanning}
+          aria-label={isListening ? 'Stop dictation' : 'Start voice dictation'}
+          aria-pressed={isListening}
+          title={isListening ? 'Stop dictation' : 'Dictate notes'}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border disabled:opacity-30 ${isListening ? 'border-red-600 bg-red-600 text-white' : 'border-slate-200 bg-white text-slate-700'}`}>
+          {isListening ? <Square className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+        </button>
         <button
           type="button"
           onClick={clearNotes}
-          disabled={busy || (pages.length === 0 && transcription === null)}
+          disabled={busy || (pages.length === 0 && !combinedText)}
           title="Delete all note pages and text"
           aria-label="Delete all note pages and text"
           className="relative ml-auto h-11 w-11 shrink-0 rounded-xl border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-30"
@@ -164,6 +258,17 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
           <Trash2 aria-hidden="true" className="absolute bottom-2 right-2 h-5 w-5" />
         </button>
         </div>
+        <label className="flex items-center gap-2 text-xs text-slate-600">
+          Dictation language
+          <select value={dictationLanguage} disabled={isListening} onChange={(event) => setDictationLanguage(event.target.value)}
+            className="rounded-lg border border-slate-200 bg-white p-2">
+            <option value={navigator.language}>{navigator.language} (browser default)</option>
+            {['en-GB', 'nl-NL', 'fr-FR', 'de-DE'].filter((lang) => lang !== navigator.language).map((lang) => (
+              <option key={lang} value={lang}>{lang}</option>
+            ))}
+          </select>
+        </label>
+        {isListening && <p role="status" className="text-sm text-red-700">Listening... {interimText}</p>}
       </div>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} Your pages have been kept so you can retry.</p>}
       {pages.length === 0 && (
@@ -195,17 +300,22 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
           </li>
         ))}
       </ol>
-      <button type="button" disabled={busy || pages.length === 0 || !recipientEmail} onClick={() => void scanPages()}
+      <button type="button" disabled={busy || (pages.length === 0 && !combinedText) || !recipientEmail} onClick={() => void scanPages()}
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#002B49] px-4 py-3 font-semibold text-white disabled:opacity-50">
         {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mail className="h-5 w-5" />}
         {isReading ? 'Adding pages...' : isScanning ? `Transcribing ${completedPages} of ${pages.length} pages...` : transcription !== null ? 'Open email draft' : 'Process photos & Email'}
       </button>
-      {transcription !== null && (
+      {(transcription !== null || dictatedText || error) && (
         <div className="space-y-2">
           <label htmlFor="note-transcription" className="block text-sm font-semibold">Combined text</label>
-          <textarea id="note-transcription" value={transcription} rows={12}
+          <textarea id="note-transcription" value={combinedText} rows={12} disabled={busy}
             onChange={(event) => {
-              setTranscription(event.target.value);
+              if (transcription !== null) {
+                setTranscription(event.target.value);
+                setDictatedText('');
+              } else {
+                setDictatedText(event.target.value);
+              }
               setCopyStatus('');
             }}
             className="w-full rounded-xl border border-slate-300 p-3 text-sm"
@@ -220,6 +330,7 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
           </p>
         </div>
       )}
+      <p className="text-xs text-slate-500">Live dictation uses your browser's speech service, which may send audio to its provider. Note Scanner does not save an audio recording.</p>
       {isScanning && (
         <p aria-live="polite" className="text-xs text-slate-500">
           {completedPages} of {pages.length} pages transcribed.
