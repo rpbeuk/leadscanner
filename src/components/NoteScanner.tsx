@@ -27,7 +27,7 @@ export function NoteScanner({ repName, isActive, userId, recipientEmail, onRequi
   const [dictatedText, setDictatedText] = useState('');
   const [interimText, setInterimText] = useState('');
   const [isListening, setIsListening] = useState(false);
-  const [dictationLanguage, setDictationLanguage] = useState(() => navigator.language || 'en-GB');
+  const [dictationLanguage, setDictationLanguage] = useState('en-GB');
   const recognitionRef = useRef<NoteSpeechRecognition | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
