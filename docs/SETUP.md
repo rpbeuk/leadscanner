@@ -61,6 +61,13 @@ Correcties in instelling, afdeling en onderzoeksnotities worden gedeeld met alle
 Iedere medewerker telt per woordpaar eenmaal mee. Bij evenveel stemmen voor verschillende correcties wordt geen gedeelde correctie toegepast; een persoonlijke correctie heeft altijd voorrang. De toepassing gebeurt na de beeldherkenning, zonder het Azure-model opnieuw te trainen.
 De view deelt alleen woordparen, geen gebruikers-ID's of volledige leads. Hoofdletters en accenten blijven behouden. Verwijderen of aanpassen van de persoonlijke broncorrectie werkt direct door in de gedeelde woordenschat.
 
+## Note Scanner
+Klik op het logo of de scannernaam om te wisselen tussen Lead Scanner en Note Scanner.
+Voeg in Note Scanner foto's van een of meer handgeschreven pagina's toe. Zet ze met de pijlen in leesvolgorde en kies **Create one lead from these pages**.
+Alle pagina's worden samengevoegd tot een enkele Notes-tekst. Contactvelden blijven leeg en kunnen in de lead-review worden ingevuld. De lead gebruikt de huidige campagne en dezelfde synchronisatie, export en persoonlijke/gedeelde woordcorrecties.
+De fotowachtrij blijft behouden bij wisselen tussen scanners of bij een scanfout, maar niet na het herladen van de pagina. Na succesvolle herkenning wordt de gecombineerde lead lokaal opgeslagen en naar Supabase gesynchroniseerd.
+Voor deze functie moeten zowel de app als `supabase/functions/scan-form/index.ts` worden gedeployd. De nieuwe `mode: "notes"` gebruikt een aparte transcriptieprompt; bestaande formulieraanvragen blijven ondersteund.
+
 ## Problemen oplossen
 | Melding | Oorzaak / oplossing |
 |---|---|

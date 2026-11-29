@@ -1,5 +1,7 @@
-import React from 'react';
-import { LogOut } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, LogOut } from 'lucide-react';
+
+export type ScannerMode = 'leads' | 'notes';
 
 interface HeaderProps {
   campaignId: string;
@@ -8,6 +10,8 @@ interface HeaderProps {
   pendingSyncCount: number;
   onOpenSettings: () => void;
   onSignOut: () => void;
+  scannerMode: ScannerMode;
+  onScannerModeChange: (mode: ScannerMode) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -16,22 +20,77 @@ export const Header: React.FC<HeaderProps> = ({
   isOnline,
   pendingSyncCount,
   onOpenSettings,
-  onSignOut
+  onSignOut,
+  scannerMode,
+  onScannerModeChange
 }) => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const brandRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !brandRef.current?.contains(event.target)) {
+        setIsMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+        brandRef.current?.querySelector('button')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [isMenuOpen]);
+
   return (
     <header className="sticky top-0 z-40 bg-[#002B49] text-white shadow-sm border-b border-blue-950/60 w-full">
       <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between">
         {/* Brand */}
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm shrink-0">
-            <svg viewBox="0 0 100 100" className="w-full h-full">
-              <polygon points="50,15 88,80 12,80" fill="#002B49" />
-              <circle cx="50" cy="58" r="16" fill="#EB690B" />
-            </svg>
-          </div>
-          <span className="font-bold text-sm tracking-tight text-white">
-            Lead Scanner
-          </span>
+        <div className="relative" ref={brandRef}>
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen((open) => !open)}
+            aria-expanded={isMenuOpen}
+            aria-controls="scanner-navigation"
+            aria-label="Choose scanner"
+            className="flex items-center gap-2 rounded-lg py-1 text-left hover:bg-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+          >
+            <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm shrink-0">
+              <svg viewBox="0 0 100 100" className="w-full h-full" aria-hidden="true">
+                <polygon points="50,15 88,80 12,80" fill="#002B49" />
+                <circle cx="50" cy="58" r="16" fill="#EB690B" />
+              </svg>
+            </div>
+            <span className="font-bold text-sm tracking-tight text-white">
+              {scannerMode === 'notes' ? 'Note Scanner' : 'Lead Scanner'}
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0" />
+          </button>
+          {isMenuOpen && (
+            <nav id="scanner-navigation" aria-label="Scanner selection" className="absolute left-0 top-full mt-2 w-44 rounded-xl border border-slate-200 bg-white p-1 text-slate-900 shadow-xl">
+              {(['leads', 'notes'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-current={scannerMode === mode ? 'page' : undefined}
+                  onClick={() => {
+                    onScannerModeChange(mode);
+                    setIsMenuOpen(false);
+                    brandRef.current?.querySelector('button')?.focus();
+                  }}
+                  className={`w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-slate-100 ${scannerMode === mode ? 'bg-orange-50 text-orange-700' : ''}`}
+                >
+                  {mode === 'leads' ? 'Lead Scanner' : 'Note Scanner'}
+                </button>
+              ))}
+            </nav>
+          )}
         </div>
 
         {/* Single Combined Settings/Status Pill */}
