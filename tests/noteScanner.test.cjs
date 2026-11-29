@@ -90,7 +90,7 @@ test('email draft encodes the login recipient and full Unicode text without trun
   const url = new URL(exports.getNoteEmailUrl('employee+notes@example.com', text));
   assert.equal(decodeURIComponent(url.pathname), 'employee+notes@example.com');
   assert.equal(url.searchParams.get('body'), text);
-  assert.match(url.searchParams.get('subject'), /^Scanned notes - /);
+  assert.match(url.searchParams.get('subject'), /^Note Scanner - Scanned notes - \d{4}-\d{2}-\d{2}$/);
   assert.throws(() => exports.getNoteEmailUrl('', text), /login email/);
   assert.throws(() => exports.getNoteEmailUrl('employee@example.com', ' '), /no transcribed text/);
 });
