@@ -118,17 +118,6 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
       <div>
         <div className="flex items-center justify-between gap-3">
           <h1 id="note-scanner-title" className="text-xl font-bold">Note Scanner</h1>
-          <button
-            type="button"
-            onClick={clearNotes}
-            disabled={busy || (pages.length === 0 && transcription === null)}
-            title="Delete all note pages and text"
-            aria-label="Delete all note pages and text"
-            className="relative h-11 w-11 shrink-0 rounded-xl border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-30"
-          >
-            <Trash2 aria-hidden="true" className="absolute left-2 top-2 h-5 w-5 text-red-400" />
-            <Trash2 aria-hidden="true" className="absolute bottom-2 right-2 h-5 w-5" />
-          </button>
         </div>
         <p className="mt-1 text-sm text-slate-600">
           Add one or more handwritten pages in reading order, then email their combined text to yourself.
@@ -158,10 +147,23 @@ export function NoteScanner({ repName, recipientEmail, onRequireRepName, onScan 
           className="flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">
           <Camera className="h-5 w-5" /> Take photo
         </button>
+        <div className="flex items-center gap-2">
         <button type="button" disabled={busy} onClick={() => openInput(uploadRef.current)}
           className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold disabled:opacity-50">
           <Upload className="h-5 w-5" /> Add photos
         </button>
+        <button
+          type="button"
+          onClick={clearNotes}
+          disabled={busy || (pages.length === 0 && transcription === null)}
+          title="Delete all note pages and text"
+          aria-label="Delete all note pages and text"
+          className="relative h-11 w-11 shrink-0 rounded-xl border border-red-200 bg-white text-red-700 hover:bg-red-50 disabled:opacity-30"
+        >
+          <Trash2 aria-hidden="true" className="absolute left-2 top-2 h-5 w-5 text-red-400" />
+          <Trash2 aria-hidden="true" className="absolute bottom-2 right-2 h-5 w-5" />
+        </button>
+        </div>
       </div>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} Your pages have been kept so you can retry.</p>}
       {pages.length === 0 && (
