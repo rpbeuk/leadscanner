@@ -578,14 +578,11 @@ export async function processFormImage(
 
 export async function processNoteImages(
   images: string[],
-  campaignId: string,
-  collectedBy: string,
   userId: string,
   onProgress: (completed: number, total: number) => void
-): Promise<Lead> {
+): Promise<string> {
   if (images.length === 0) throw new Error('Add at least one page to scan.');
   const pages: string[] = [];
-  const confidenceFlags: ConfidenceFlag[] = [];
   for (let index = 0; index < images.length; index += 1) {
     const image = await resizeImageForMobile(images[index], 1536);
     const result = await extractWithAzure(image, 'notes');
@@ -596,33 +593,11 @@ export async function processNoteImages(
       throw new Error(`No handwriting was recognized on page ${index + 1}. Replace or remove that page and try again.`);
     }
     pages.push(result.data.notes.trim());
-    confidenceFlags.push(...result.data.confidence_flags.map((flag) => ({
-      ...flag, field: 'notes'
-    })));
     onProgress(index + 1, images.length);
   }
   const rawNotes = pages.join('\n\n');
   const corrected = await applyPersonalOcrCorrections(userId, {
     first_name: '', last_name: '', email: '', institute: '', department: '', notes: rawNotes
   });
-  const now = new Date().toISOString();
-  return {
-    id: crypto.randomUUID(),
-    campaign_id: campaignId,
-    collected_by: collectedBy,
-    first_name: '',
-    last_name: '',
-    email: '',
-    institute: '',
-    department: '',
-    notes: corrected.notes,
-    newsletter_opt_in: false,
-    email_warning: false,
-    confidence_flags: confidenceFlags,
-    ocr_suggestions: { notes: rawNotes },
-    status: 'draft',
-    synced_to_cloud: false,
-    created_at: now,
-    updated_at: now
-  };
+  return corrected.notes;
 }

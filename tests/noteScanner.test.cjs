@@ -47,20 +47,16 @@ function noteEngine(responses, { correctionError = false } = {}) {
   return { ...exports, requests, corrections };
 }
 
-test('multiple note pages become one lead in selected order, with blank contact fields', async () => {
+test('multiple note pages become one text in selected order using learned vocabulary', async () => {
   const api = noteEngine([
     { notes: 'gm8n on page 1', first_name: 'Do not extract', confidence_flags: [] },
     { notes: 'Page 2\nsecond line', confidence_flags: [{ field: 'institute', word: 'unclear', confidence: 0.5 }] }
   ]);
   const progress = [];
-  const lead = await api.processNoteImages(['first-photo', 'second-photo'], 'CAMPAIGN', 'Employee', 'user-a',
+  const text = await api.processNoteImages(['first-photo', 'second-photo'], 'user-a',
     (done, total) => progress.push([done, total]));
-  assert.equal(lead.notes, 'GM8H on page 1\n\nPage 2\nsecond line');
-  assert.equal(lead.ocr_suggestions.notes, 'gm8n on page 1\n\nPage 2\nsecond line');
-  for (const field of ['first_name', 'last_name', 'email', 'institute', 'department']) assert.equal(lead[field], '');
-  assert.equal(lead.campaign_id, 'CAMPAIGN');
-  assert.equal(lead.collected_by, 'Employee');
-  assert.equal(lead.confidence_flags[0].field, 'notes');
+  assert.equal(text, 'GM8H on page 1\n\nPage 2\nsecond line');
+  assert.equal(api.corrections[0].extracted.notes, 'gm8n on page 1\n\nPage 2\nsecond line');
   assert.equal(api.corrections[0].userId, 'user-a');
   assert.equal(api.corrections.length, 1);
   assert.deepEqual(api.requests.map((request) => request.mode), ['notes', 'notes']);
@@ -68,21 +64,35 @@ test('multiple note pages become one lead in selected order, with blank contact 
   assert.deepEqual(progress, [[1, 2], [2, 2]]);
 });
 
-test('single page works and empty pages do not silently create incomplete leads', async () => {
+test('single page works and empty pages do not silently produce incomplete text', async () => {
   const api = noteEngine([{ notes: 'A single note' }]);
-  const lead = await api.processNoteImages(['photo'], 'C', 'E', 'u', () => {});
-  assert.equal(lead.notes, 'A single note');
-  await assert.rejects(api.processNoteImages([], 'C', 'E', 'u', () => {}), /at least one page/);
+  const text = await api.processNoteImages(['photo'], 'u', () => {});
+  assert.equal(text, 'A single note');
+  await assert.rejects(api.processNoteImages([], 'u', () => {}), /at least one page/);
   const empty = noteEngine([{ notes: '  ' }]);
-  await assert.rejects(empty.processNoteImages(['photo'], 'C', 'E', 'u', () => {}), /page 1/);
+  await assert.rejects(empty.processNoteImages(['photo'], 'u', () => {}), /page 1/);
 });
 
 test('second-page failure and vocabulary failure are explicit', async () => {
   const api = noteEngine([{ notes: 'First page' }, {}]);
-  await assert.rejects(api.processNoteImages(['one', 'two'], 'C', 'E', 'u', () => {}), /page 2/);
+  await assert.rejects(api.processNoteImages(['one', 'two'], 'u', () => {}), /page 2/);
   assert.equal(api.corrections.length, 0);
   const unavailable = noteEngine([{ notes: 'Note' }], { correctionError: true });
-  await assert.rejects(unavailable.processNoteImages(['photo'], 'C', 'E', 'u', () => {}), /Vocabulary unavailable/);
+  await assert.rejects(unavailable.processNoteImages(['photo'], 'u', () => {}), /Vocabulary unavailable/);
+});
+
+test('email draft encodes the login recipient and full Unicode text without truncation', () => {
+  const exports = {};
+  vm.runInNewContext(ts.transpileModule(read('src/lib/noteEmail.ts'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+  }).outputText, { exports });
+  const text = 'Gaëlle & Ruben\nGM8H + GM2? #notes\n'.repeat(1000);
+  const url = new URL(exports.getNoteEmailUrl('employee+notes@example.com', text));
+  assert.equal(decodeURIComponent(url.pathname), 'employee+notes@example.com');
+  assert.equal(url.searchParams.get('body'), text);
+  assert.match(url.searchParams.get('subject'), /^Scanned notes - /);
+  assert.throws(() => exports.getNoteEmailUrl('', text), /login email/);
+  assert.throws(() => exports.getNoteEmailUrl('employee@example.com', ' '), /no transcribed text/);
 });
 
 function edgeFunction() {
