@@ -1,5 +1,5 @@
 import Fuse from 'fuse.js';
-import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx-js-style';
 import type { Lead } from '../types';
 import { fetchLeadExportLookups, type CrmAccountDirectoryEntry } from './supabase';
 
@@ -128,22 +128,29 @@ async function createLeadsWorkbook(leads: Lead[], campaignId: string): Promise<X
       '', // Products
       '', // Application
       '', // Customer Request
-      lead.notes, // Research response
+      [lead.notes, `Lead was collected by: ${lead.collected_by}`].filter(Boolean).join('\n'),
       campaignElements.get(key) || ''
     ];
   });
 
+  const templateStyles = rows[0]?.map((_value, columnIndex) => {
+    const cell = worksheet[XLSX.utils.encode_cell({ r: 2, c: columnIndex })];
+    return { style: cell?.s, numberFormat: cell?.z };
+  }) ?? [];
   XLSX.utils.sheet_add_aoa(worksheet, rows, { origin: 'A3' });
 
-  // Keep each output cell's formatting from the first blank template row.
   rows.forEach((row, rowIndex) => {
     row.forEach((_value, columnIndex) => {
-      const sourceAddress = XLSX.utils.encode_cell({ r: 2, c: columnIndex });
       const targetAddress = XLSX.utils.encode_cell({ r: rowIndex + 2, c: columnIndex });
-      const sourceCell = worksheet[sourceAddress];
       const targetCell = worksheet[targetAddress];
-      if (sourceCell?.s && targetCell) targetCell.s = sourceCell.s;
-      if (sourceCell?.z && targetCell) targetCell.z = sourceCell.z;
+      if (!targetCell) return;
+      targetCell.s = {
+        ...templateStyles[columnIndex]?.style,
+        fill: leads[rowIndex].status === 'reviewed'
+          ? { patternType: 'solid', fgColor: { rgb: 'DFFCED' } }
+          : { patternType: 'none' }
+      };
+      if (templateStyles[columnIndex]?.numberFormat) targetCell.z = templateStyles[columnIndex].numberFormat;
     });
   });
 

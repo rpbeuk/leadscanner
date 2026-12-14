@@ -63,6 +63,7 @@ De view deelt alleen woordparen, geen gebruikers-ID's of volledige leads. Hoofdl
 
 ## Lead Scanner
 Leads staan van boven naar beneden in opnamevolgorde, met de oudste lead bovenaan. **Queued lead #** en **Analyzing lead #** staan onder de bestaande leads. Na analyse komt elke lead op zijn plaats in de opnamevolgorde, ook als analyses in een andere volgorde klaar zijn. De opnametijd wordt bewaard bij synchronisatie.
+In de Excel-export krijgen bevestigde leads een lichtgroene rij; andere leads hebben geen achtergrondkleur. Aan de notities wordt de laatst geregistreerde medewerker toegevoegd (degene die de lead verzamelde of wijzigde).
 
 ## Note Scanner
 Klik op het logo of de scannernaam om te wisselen tussen Lead Scanner en Note Scanner.
