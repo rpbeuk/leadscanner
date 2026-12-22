@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut } from 'lucide-react';
 
-export type ScannerMode = 'leads' | 'notes';
+export type ScannerMode = 'leads' | 'notes' | 'posters';
+
+const SCANNER_LABELS: Record<ScannerMode, string> = {
+  leads: 'Lead Scanner',
+  notes: 'Note Scanner',
+  posters: 'Poster Scanner'
+};
 
 interface HeaderProps {
   campaignId: string;
@@ -68,13 +74,13 @@ export const Header: React.FC<HeaderProps> = ({
               </svg>
             </div>
             <span className="font-bold text-sm tracking-tight text-white">
-              {scannerMode === 'notes' ? 'Note Scanner' : 'Lead Scanner'}
+              {SCANNER_LABELS[scannerMode]}
             </span>
             <ChevronDown className="h-4 w-4 shrink-0" />
           </button>
           {isMenuOpen && (
             <nav id="scanner-navigation" aria-label="Scanner selection" className="absolute left-0 top-full mt-2 w-44 rounded-xl border border-slate-200 bg-white p-1 text-slate-900 shadow-xl">
-              {(['leads', 'notes'] as const).map((mode) => (
+              {(['leads', 'notes', 'posters'] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
@@ -86,7 +92,7 @@ export const Header: React.FC<HeaderProps> = ({
                   }}
                   className={`w-full rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-slate-100 ${scannerMode === mode ? 'bg-orange-50 text-orange-700' : ''}`}
                 >
-                  {mode === 'leads' ? 'Lead Scanner' : 'Note Scanner'}
+                  {SCANNER_LABELS[mode]}
                 </button>
               ))}
             </nav>

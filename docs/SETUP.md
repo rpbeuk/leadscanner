@@ -74,6 +74,11 @@ Voor deze functie moeten zowel de app als `supabase/functions/scan-form/index.ts
 De microfoon tussen **Image** en de prullenbakken start live dicteren; druk opnieuw om te stoppen. Kies de gewenste dictatietaal. Gesproken tekst wordt toegevoegd aan de bewerkbare notities en kan ook zonder foto's worden gemaild. De gedeelde en persoonlijke woordcorrecties worden bij het openen van het e-mailconcept toegepast.
 Live dicteren vereist browserondersteuning en microfoontoestemming. De browser kan audio naar zijn spraakdienst sturen; Note Scanner slaat geen audio-opname op. Bij wisselen naar Lead Scanner stopt het dicteren.
 
+## Poster Scanner
+Selecteer **Poster Scanner** via het scannermenu en maak of kies een duidelijke foto van een wetenschappelijke poster. De foto wordt via de bestaande scanfunctie naar Azure gestuurd voor herkenning van de titel, de laatste auteur en diens expliciet gekoppelde instelling(en). De uitkomst wordt automatisch als kaart opgeslagen; ontbrekende waarden worden aangeduid als niet herkend en kunnen na export in Excel worden aangevuld. Controleer de herkenning, want posterfoto's en affiliaties kunnen onduidelijk zijn.
+
+De kaarten blijven in de browser van dit apparaat bewaard, afzonderlijk per aangemelde gebruiker; ze worden niet met andere apparaten gedeeld en kunnen verdwijnen als browsergegevens worden gewist. De foto zelf wordt niet blijvend opgeslagen. **Download Excel** exporteert alle kaarten als rijen. De kaarten worden niet naar ScienceMap gestuurd. Voor deze functie moeten zowel de app als de `scan-form` Edge Function met posterondersteuning worden gedeployd.
+
 ## Problemen oplossen
 | Melding | Oorzaak / oplossing |
 |---|---|
