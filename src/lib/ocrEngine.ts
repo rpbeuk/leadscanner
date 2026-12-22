@@ -364,7 +364,7 @@ async function extractWithClaude(
 
 const OCR_FUNCTION_NAME = import.meta.env.VITE_OCR_FUNCTION_NAME || 'scan-form';
 
-async function extractWithAzure(base64Image: string, mode: 'form' | 'notes' = 'form'): Promise<OcrAttemptResult> {
+async function extractWithAzure(base64Image: string, mode: 'form' | 'notes' | 'poster' = 'form'): Promise<OcrAttemptResult> {
   const retryDelays = [500, 1000, 2000];
   let lastError = 'Azure request failed.';
 
@@ -418,6 +418,21 @@ async function extractWithAzure(base64Image: string, mode: 'form' | 'notes' = 'f
   }
 
   return { error: lastError };
+}
+
+export async function processPosterImage(image: string): Promise<{ title: string; author: string; institute: string }> {
+  const resized = await resizeImageForMobile(image, 2560);
+  const result = await extractWithAzure(resized, 'poster');
+  if (!result.data) throw new Error(result.error || 'Poster analysis failed.');
+  const { notes, first_name, institute } = result.data;
+  if (typeof notes !== 'string' || typeof first_name !== 'string' || typeof institute !== 'string') {
+    throw new Error('Poster analysis returned an invalid response.');
+  }
+  const poster = { title: notes.trim(), author: first_name.trim(), institute: institute.trim() };
+  if (!poster.author && !poster.institute) {
+    throw new Error('The last author and their institute could not be identified. Try a clearer photo.');
+  }
+  return poster;
 }
 
 const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;

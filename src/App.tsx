@@ -18,6 +18,7 @@ import { learnPersonalOcrCorrections } from './lib/personalizedOcr';
 import { AuthScreen } from './components/AuthScreen';
 import { Header, type ScannerMode } from './components/Header';
 import { NoteScanner } from './components/NoteScanner';
+import { PosterScanner } from './components/PosterScanner';
 import { LeadsTable } from './components/LeadsTable';
 import { ReviewModal } from './components/ReviewModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -492,6 +493,9 @@ export function App() {
             }}
             onScan={handleScanNotePages}
           />
+        </div>
+        <div hidden={scannerMode !== 'posters'}>
+          <PosterScanner key={session.user.id} userId={session.user.id} />
         </div>
         {scannerMode === 'leads' && (
           <LeadsTable

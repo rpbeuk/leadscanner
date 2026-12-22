@@ -81,6 +81,20 @@ test('second-page failure and vocabulary failure are explicit', async () => {
   await assert.rejects(unavailable.processNoteImages(['photo'], 'u', () => {}), /Vocabulary unavailable/);
 });
 
+test('poster analysis extracts the last author and affiliation without applying lead corrections', async () => {
+  const api = noteEngine([{ notes: 'Poster title', first_name: 'Gaëlle Smith', institute: 'KU Leuven' }]);
+  const result = await api.processPosterImage('poster-photo');
+  assert.equal(result.title, 'Poster title');
+  assert.equal(result.author, 'Gaëlle Smith');
+  assert.equal(result.institute, 'KU Leuven');
+  assert.equal(api.requests[0].mode, 'poster');
+  assert.equal(api.corrections.length, 0);
+  const missing = noteEngine([{ notes: 'Title only' }]);
+  await assert.rejects(missing.processPosterImage('poster-photo'), /could not be identified/);
+  const partial = noteEngine([{ first_name: 'Smith', institute: '' }]);
+  assert.equal((await partial.processPosterImage('poster-photo')).institute, '');
+});
+
 test('email draft encodes the login recipient and full Unicode text without truncation', () => {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(read('src/lib/noteEmail.ts'), {
@@ -136,9 +150,12 @@ test('Edge Function selects notes prompt while keeping existing form requests co
   assert.match(notesPrompt, /Leave first_name/);
   assert.equal((await api.call({ image: 'data:image/png;base64,test' })).status, 200);
   assert.match(api.azureRequests[1].messages[0].content[0].text, /fixed, standard layout/);
+  assert.equal((await api.call({ image: 'data:image/png;base64,test', mode: 'poster' })).status, 200);
+  assert.match(api.azureRequests[2].messages[0].content[0].text, /last author/);
+  assert.match(api.azureRequests[2].messages[0].content[0].text, /Do not guess or invent/);
   assert.equal((await api.call({ image: 'data:image/png;base64,test', mode: 'unknown' })).status, 400);
   assert.equal((await api.call({ image: 'data:image/png;base64,test', mode: 'notes' }, false)).status, 401);
-  assert.equal(api.azureRequests.length, 2);
+  assert.equal(api.azureRequests.length, 3);
 });
 
 test('Edge Function rejects truncated transcriptions instead of returning partial notes', async () => {
